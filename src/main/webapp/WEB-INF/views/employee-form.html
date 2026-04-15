@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thêm Nhân Viên</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        }
+        
+        /* Lỗi highlight */
+        .error-input {
+            border-color: #f44336 !important;
+            background-color: #ffebee;
+        }
+        
+        .error-message {
+            color: #f44336;
+            font-size: 13px;
+            margin-top: 5px;
+            display: block;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .success-message {
+            color: #4CAF50;
+            background-color: #e8f5e9;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .error-alert {
+            color: #f44336;
+            background-color: #ffebee;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Thêm Thông Tin Nhân Viên</h1>
+
+    <!-- Hiển thị thông báo lỗi database (nếu có) -->
+    <div th:if="${errorMessage}" class="error-alert">
+        <strong>Lỗi:</strong> <span th:text="${errorMessage}"></span>
+    </div>
+
+    <form th:action="@{/hr/add-employee}" th:object="${employee}" method="post" novalidate>
+
+        <!-- Trường Tên -->
+        <div class="form-group">
+            <label for="name">Tên Nhân Viên:</label>
+            <input type="text" id="name" th:field="*{name}"
+                   th:class="${#fields.hasErrors('name') ? 'error-input' : ''}"
+                   placeholder="Nhập tên nhân viên">
+            <!-- Hiển thị lỗi cho trường name -->
+            <span class="error-message" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+        </div>
+
+        <!-- Trường Tuổi (ĐỌC KỸ CODE NÀY) -->
+        <div class="form-group">
+            <label for="age">Tuổi (từ 18-60):</label>
+            <input type="number" id="age" th:field="*{age}"
+                   th:class="${#fields.hasErrors('age') ? 'error-input' : ''}"
+                   min="18" max="60" placeholder="Nhập tuổi (18-60)">
+            <!-- QUAN TRỌNG: Hiển thị lỗi validation cho trường age
+                 Khi HR nhập 16, Spring validation sẽ trigger @Min(18)
+                 BindingResult sẽ capture lỗi "Tuổi phải từ 18 trở lên"
+                 Thymeleaf render thông báo lỗi màu đỏ dưới input -->
+            <span class="error-message" th:if="${#fields.hasErrors('age')}" th:errors="*{age}"></span>
+        </div>
+
+        <!-- Trường Email -->
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" th:field="*{email}"
+                   th:class="${#fields.hasErrors('email') ? 'error-input' : ''}"
+                   placeholder="Nhập email">
+            <!-- Hiển thị lỗi cho trường email -->
+            <span class="error-message" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+
+        <button type="submit">Lưu Thông Tin</button>
+    </form>
+</div>
+
+<!-- 
+GIẢI THÍCH CODE THYMELEAF:
+
+1. th:object="${employee}"
+   - Liên kết form với EmployeeDto object từ Model
+   - Cho phép dùng *{fieldName} shorthand
+
+2. th:field="*{age}"
+   - Bind input với age field của EmployeeDto
+   - Thymeleaf tự động populate value từ object
+
+3. th:class="${#fields.hasErrors('age') ? 'error-input' : ''}"
+   - Nếu trường age có lỗi → thêm class "error-input" (input màu đỏ)
+   - Nếu không có lỗi → class rỗng (input bình thường)
+
+4. th:if="${#fields.hasErrors('age')}"
+   - Chỉ hiển thị error message khi có lỗi
+
+5. th:errors="*{age}"
+   - Lấy message từ validation annotation
+   - Ví dụ: "Tuổi phải từ 18 trở lên" (từ @Min message)
+
+KHI HR NHẬP TUỔI 16 VÀ SUBMIT:
+─────────────────────────────
+1. Frontend gửi: POST /hr/add-employee với age=16
+2. Spring validation trigger: @Min(18) FAILS
+3. BindingResult capture: "Tuổi phải từ 18 trở lên"
+4. Controller check: bindingResult.hasErrors() = true
+5. Model add: errors, employee data
+6. Return: "employee-form"
+7. Thymeleaf render:
+   - age input có class="error-input" (màu đỏ)
+   - error-message span hiển thị: "Tuổi phải từ 18 trở lên"
+   - HR thấy form + data cũ + lỗi màu đỏ
+8. HR fix lỗi và resubmit
+
+KẾT QUẢ: HR không bao giờ thấy trang 400 Bad Request nữa!
+-->
+
+</body>
+</html>
